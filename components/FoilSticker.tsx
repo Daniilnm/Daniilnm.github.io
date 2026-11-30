@@ -295,7 +295,7 @@ export default function FoilSticker({
 
     // Mobile Accelerometer / Gyroscope holographic shimmer
     let gyroBase: { beta: number; gamma: number } | null = null;
-    let gyroCurrent = { x: 50, y: 50 };
+    const gyroCurrent = { x: 50, y: 50 };
     let gyroListening = false;
 
     const handleOrientation = (event: DeviceOrientationEvent) => {
