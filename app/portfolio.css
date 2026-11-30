@@ -809,7 +809,7 @@
   }
 }
 
-/* ─── Foil Stickers (360° Wave Peel & Holographic Shader) ─── */
+/* ─── Foil Stickers (360° Geometric Peel-Back Fold & Soft Holographic Foil) ─── */
 .foil-sticker-anchor {
   position: absolute;
   z-index: 1;
@@ -830,12 +830,12 @@
   --foil-y: 50%;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
-  --holo-angle: 118deg;
-  --holo-shift: 0%;
-  --peel-angle: 115deg;
-  --wave-pos: -30%;
-  --wave-alpha: 0;
+  --gyro-spot: 0;
   --peel-progress: 0;
+  --crease-angle: 135deg;
+  --flap-angle: -45deg;
+  --crease-pos: 20%;
+  --crease-alpha: 0;
   position: relative;
   display: block;
   width: 100%;
@@ -855,33 +855,43 @@
   cursor: grabbing;
 }
 
-.foil-sticker__face {
+.foil-sticker__shadow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: #050403;
+  filter: blur(14px);
+  transform: translateY(10px) scale(0.95);
+  mask: var(--foil-mask) center / 100% 100% no-repeat;
+  -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.foil-sticker[data-peel="lifted"] .foil-sticker__shadow {
+  opacity: 0.58;
+  transform: translateY(16px) scale(0.98);
+}
+
+.foil-sticker__stage {
   position: relative;
   display: block;
   pointer-events: none;
-  transform-origin: 50% 50%;
   will-change: transform;
-  transition: transform 220ms cubic-bezier(0.2, 0.72, 0.25, 1);
+  transition: transform 240ms cubic-bezier(0.2, 0.72, 0.25, 1);
 }
 
-.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__face {
-  transition: none;
+.foil-sticker[data-peel="lifted"] .foil-sticker__stage {
+  transform: perspective(460px) translate3d(0, -6px, 0) scale(1.06);
 }
 
-.foil-sticker__paper {
-  position: absolute;
-  inset: 0;
-  opacity: calc(var(--peel-progress, 0) * 0.65);
-  pointer-events: none;
-  background: #060504;
-  filter: blur(calc(6px + var(--peel-progress, 0) * 14px));
-  transform: translateY(calc(4px + var(--peel-progress, 0) * 16px)) scale(calc(0.96 - var(--peel-progress, 0) * 0.04));
-  mask: var(--foil-mask) center / 100% 100% no-repeat;
-  -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
-  transition: opacity 220ms ease;
+.foil-sticker__front {
+  position: relative;
+  display: block;
+  width: 100%;
 }
 
-.foil-sticker__face img {
+.foil-sticker__front img {
   display: block;
   width: 100%;
   height: auto;
@@ -896,99 +906,104 @@
   pointer-events: none;
   -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
   mask: var(--foil-mask) center / 100% 100% no-repeat;
-}
-
-/* Vivid spectral holographic diffraction layer */
-.foil-sticker__holo {
-  position: absolute;
-  inset: 0;
-  opacity: 0.26;
-  mix-blend-mode: color-dodge;
-  background:
-    repeating-linear-gradient(
-      var(--holo-angle, 118deg),
-      #ff007f 0%,
-      #ffbe0b 9%,
-      #00f5d4 18%,
-      #00bbf9 27%,
-      #8338ec 36%,
-      #ff007f 45%
-    ),
-    repeating-linear-gradient(
-      calc(var(--holo-angle, 118deg) * -0.65 + 40deg),
-      rgba(0, 245, 212, 0.45) 0%,
-      transparent 12%,
-      rgba(255, 0, 127, 0.45) 24%
-    ),
-    radial-gradient(
-      farthest-corner circle at var(--foil-x) var(--foil-y),
-      rgba(255, 255, 255, 0.85) 0%,
-      rgba(150, 220, 255, 0.35) 36%,
-      transparent 72%
-    );
-  background-size: 240% 240%, 200% 200%, 100% 100%;
-  background-position:
-    var(--holo-shift, 0%) var(--foil-y, 50%),
-    var(--foil-x, 50%) var(--holo-shift, 0%),
-    center;
-  filter: saturate(1.35) contrast(1.12);
-  transition: opacity 220ms ease-out;
-}
-
-/* Metallic specular glare tracking pointer */
-.foil-sticker__glare {
-  position: absolute;
-  inset: 0;
-  opacity: 0.18;
   mix-blend-mode: screen;
+}
+
+.foil-sticker__spot,
+.foil-sticker__scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Original soft pastel holographic foil shimmer */
+.foil-sticker__spot {
+  opacity: var(--gyro-spot, 0);
   background:
-    radial-gradient(
-      ellipse 65% 55% at var(--foil-x) var(--foil-y),
-      rgba(255, 255, 255, 0.9) 0%,
-      rgba(255, 230, 175, 0.32) 32%,
-      transparent 68%
-    );
+    radial-gradient(ellipse at var(--foil-x) var(--foil-y), #fff9 0%, transparent 45%),
+    repeating-linear-gradient(111deg, #71edf5, #a597ff 13%, #fbabd8 23%, #f8df9a 31%, #adefbe 39%, #71edf5 48%);
+  background-size: 100%, 170% 145%;
+  background-position: center, var(--foil-x) var(--foil-y);
   transition: opacity 220ms ease-out;
 }
 
-/* Travelling cylindrical wave bend (crest highlight + holographic dispersion + crease shadow) */
-.foil-sticker__wave {
-  position: absolute;
-  inset: 0;
-  opacity: var(--wave-alpha, 0);
-  mix-blend-mode: hard-light;
+.foil-sticker__scan {
   background: linear-gradient(
-    var(--peel-angle, 115deg),
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.04) calc(var(--wave-pos, -30%) - 24%),
-    rgba(0, 245, 212, 0.65) calc(var(--wave-pos, -30%) - 13%),
-    rgba(255, 255, 255, 0.98) calc(var(--wave-pos, -30%) - 5%),
-    rgba(255, 0, 128, 0.6) calc(var(--wave-pos, -30%) + 2%),
-    rgba(16, 10, 6, 0.62) calc(var(--wave-pos, -30%) + 10%),
-    transparent calc(var(--wave-pos, -30%) + 23%)
+    112deg,
+    transparent 13%,
+    #67eeff6b 30%,
+    #b9a0ffb3 38%,
+    #fffce8ef 47%,
+    #ffc6ecd9 52%,
+    #ffed98b3 59%,
+    #9afbcb99 66%,
+    transparent 84%
   );
 }
 
+/* Shadow cast by the folded-over flap onto the front of the sticker right along the fold line */
+.foil-sticker__crease-shadow {
+  position: absolute;
+  inset: 0;
+  opacity: var(--crease-alpha, 0);
+  pointer-events: none;
+  -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
+  mask: var(--foil-mask) center / 100% 100% no-repeat;
+  background: linear-gradient(
+    var(--crease-angle, 135deg),
+    rgba(0, 0, 0, 0.68) 0%,
+    rgba(0, 0, 0, 0.52) var(--crease-pos, 20%),
+    rgba(0, 0, 0, 0.18) calc(var(--crease-pos, 20%) + 6%),
+    transparent calc(var(--crease-pos, 20%) + 16%)
+  );
+}
+
+/* Reflected backside paper flap that folds over along the 360° crease line */
+.foil-sticker__flap-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.48));
+}
+
+.foil-sticker__flap-inner {
+  position: absolute;
+  inset: 0;
+}
+
+.foil-sticker__flap-back {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
+  mask: var(--foil-mask) center / 100% 100% no-repeat;
+  /* 3D cylindrical white/silver paper backing gradient (bright white roll at crease -> shaded grey inside curl) */
+  background: linear-gradient(
+    var(--flap-angle, -45deg),
+    #ffffff 0%,
+    #f5f2eb calc(100% - var(--crease-pos, 20%) - 14%),
+    #ffffff calc(100% - var(--crease-pos, 20%) - 3%),
+    #dcd7cc calc(100% - var(--crease-pos, 20%) + 3%),
+    #9e988e calc(100% - var(--crease-pos, 20%) + 11%),
+    #ebe6dc calc(100% - var(--crease-pos, 20%) + 20%)
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .foil-sticker:not([data-peel="peeling"]):not([data-peel="lifted"]):hover .foil-sticker__face {
-    transform: perspective(440px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.045);
+  .foil-sticker:not([data-peel="peeling"]):not([data-peel="lifted"]):hover .foil-sticker__stage {
+    transform: perspective(460px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.035);
   }
 
-  .foil-sticker:hover .foil-sticker__holo {
-    opacity: 0.82;
-  }
-
-  .foil-sticker:hover .foil-sticker__glare {
-    opacity: 0.72;
+  .foil-sticker:hover .foil-sticker__spot {
+    opacity: 0.67;
   }
 }
 
-.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__holo {
-  opacity: 0.88;
-}
-
-.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__glare {
-  opacity: 0.76;
+.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__spot {
+  opacity: 0.58;
 }
 
 .portfolio-cover__sticker {
