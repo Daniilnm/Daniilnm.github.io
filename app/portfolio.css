@@ -217,28 +217,6 @@
   margin-top: clamp(14px, 2.7vw, 52px);
 }
 
-.portfolio-cover__sticker-controls {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.portfolio-cover__sticker-reset {
-  display: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--rule);
-  border-radius: var(--action-radius);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 22px;
-  touch-action: manipulation;
-}
-
-body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
-  display: grid;
-  place-items: center;
-}
-
 .portfolio-cover__work-link span,
 .portfolio-works__heading a span,
 .portfolio-about a span,
@@ -487,7 +465,8 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 .portfolio-archive__preview {
   position: fixed;
   z-index: 815;
-  inset: 0 auto auto 0;
+  top: 0;
+  left: 0;
   opacity: 0;
   pointer-events: none;
   display: grid;
@@ -500,10 +479,12 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   font-size: 12px;
   font-weight: 700;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
-  transition: opacity 140ms;
+  will-change: transform, opacity;
+  transition: opacity 130ms ease-out;
 }
 
 .portfolio-archive__preview-media {
+  position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 3 / 2;
@@ -512,10 +493,18 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 }
 
 .portfolio-archive__preview img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portfolio-archive__preview img[data-visible="true"] {
+  opacity: 1;
 }
 
 .portfolio-archive__preview-caption {
@@ -555,10 +544,6 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 
   .portfolio-archive__row:hover .portfolio-archive__title {
     translate: 6px 0;
-  }
-
-  .portfolio-archive__preview[data-active="true"] {
-    transition: opacity 140ms, translate 145ms cubic-bezier(0.2, 0.75, 0.24, 1);
   }
 }
 
@@ -824,7 +809,7 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   }
 }
 
-/* ─── Foil Stickers ─── */
+/* ─── Foil Stickers (360° Wave Peel & Holographic Shader) ─── */
 .foil-sticker-anchor {
   position: absolute;
   z-index: 1;
@@ -835,6 +820,7 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   z-index: 826;
 }
 
+.foil-sticker-anchor:has(.foil-sticker[data-peel="peeling"]),
 .foil-sticker-anchor:has(.foil-sticker[data-peel="lifted"]) {
   z-index: 832;
 }
@@ -844,6 +830,12 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   --foil-y: 50%;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
+  --holo-angle: 118deg;
+  --holo-shift: 0%;
+  --peel-angle: 115deg;
+  --wave-pos: -30%;
+  --wave-alpha: 0;
+  --peel-progress: 0;
   position: relative;
   display: block;
   width: 100%;
@@ -859,13 +851,7 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   transform: rotate(var(--sticker-angle));
 }
 
-@media (pointer: coarse) {
-  .foil-sticker:not([data-peel="lifted"]) {
-    touch-action: pan-y;
-  }
-}
-
-.foil-sticker[data-peel="lifted"] {
+.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) {
   cursor: grabbing;
 }
 
@@ -873,37 +859,26 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   position: relative;
   display: block;
   pointer-events: none;
-  transform-origin: 15% 85%;
-  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.25, 1);
+  transform-origin: 50% 50%;
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.2, 0.72, 0.25, 1);
+}
+
+.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__face {
+  transition: none;
 }
 
 .foil-sticker__paper {
   position: absolute;
   inset: 0;
-  opacity: 0;
+  opacity: calc(var(--peel-progress, 0) * 0.65);
   pointer-events: none;
-  background: #d9cfb9;
+  background: #060504;
+  filter: blur(calc(6px + var(--peel-progress, 0) * 14px));
+  transform: translateY(calc(4px + var(--peel-progress, 0) * 16px)) scale(calc(0.96 - var(--peel-progress, 0) * 0.04));
   mask: var(--foil-mask) center / 100% 100% no-repeat;
   -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
-}
-
-.foil-sticker__fold {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  mask: var(--foil-mask) center / 100% 100% no-repeat;
-  -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
-}
-
-.foil-sticker__fold::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(100% 0, 100% 63%, 45% 0);
-  background: linear-gradient(47deg, transparent 56%, #716756 67%, #d9cdb6 75%, #f9eed7 83%);
-  transform: scale(0.48);
-  transform-origin: top right;
+  transition: opacity 220ms ease;
 }
 
 .foil-sticker__face img {
@@ -921,71 +896,99 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
   pointer-events: none;
   -webkit-mask: var(--foil-mask) center / 100% 100% no-repeat;
   mask: var(--foil-mask) center / 100% 100% no-repeat;
-  mix-blend-mode: screen;
 }
 
-.foil-sticker__spot,
-.foil-sticker__scan {
+/* Vivid spectral holographic diffraction layer */
+.foil-sticker__holo {
   position: absolute;
   inset: 0;
-  opacity: 0;
-}
-
-.foil-sticker__spot {
+  opacity: 0.26;
+  mix-blend-mode: color-dodge;
   background:
-    radial-gradient(ellipse at var(--foil-x) var(--foil-y), #fff9 0%, transparent 45%),
-    repeating-linear-gradient(111deg, #71edf5, #a597ff 13%, #fbabd8 23%, #f8df9a 31%, #adefbe 39%, #71edf5 48%);
-  background-size: 100%, 170% 145%;
-  background-position: center, var(--foil-x) var(--foil-y);
+    repeating-linear-gradient(
+      var(--holo-angle, 118deg),
+      #ff007f 0%,
+      #ffbe0b 9%,
+      #00f5d4 18%,
+      #00bbf9 27%,
+      #8338ec 36%,
+      #ff007f 45%
+    ),
+    repeating-linear-gradient(
+      calc(var(--holo-angle, 118deg) * -0.65 + 40deg),
+      rgba(0, 245, 212, 0.45) 0%,
+      transparent 12%,
+      rgba(255, 0, 127, 0.45) 24%
+    ),
+    radial-gradient(
+      farthest-corner circle at var(--foil-x) var(--foil-y),
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(150, 220, 255, 0.35) 36%,
+      transparent 72%
+    );
+  background-size: 240% 240%, 200% 200%, 100% 100%;
+  background-position:
+    var(--holo-shift, 0%) var(--foil-y, 50%),
+    var(--foil-x, 50%) var(--holo-shift, 0%),
+    center;
+  filter: saturate(1.35) contrast(1.12);
   transition: opacity 220ms ease-out;
 }
 
-.foil-sticker__scan {
-  background: linear-gradient(112deg, transparent 13%, #67eeff6b 30%, #b9a0ffb3 38%,
-      #fffce8ef 47%, #ffc6ecd9 52%, #ffed98b3 59%, #9afbcb99 66%, transparent 84%);
+/* Metallic specular glare tracking pointer */
+.foil-sticker__glare {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      ellipse 65% 55% at var(--foil-x) var(--foil-y),
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 230, 175, 0.32) 32%,
+      transparent 68%
+    );
+  transition: opacity 220ms ease-out;
+}
+
+/* Travelling cylindrical wave bend (crest highlight + holographic dispersion + crease shadow) */
+.foil-sticker__wave {
+  position: absolute;
+  inset: 0;
+  opacity: var(--wave-alpha, 0);
+  mix-blend-mode: hard-light;
+  background: linear-gradient(
+    var(--peel-angle, 115deg),
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) calc(var(--wave-pos, -30%) - 24%),
+    rgba(0, 245, 212, 0.65) calc(var(--wave-pos, -30%) - 13%),
+    rgba(255, 255, 255, 0.98) calc(var(--wave-pos, -30%) - 5%),
+    rgba(255, 0, 128, 0.6) calc(var(--wave-pos, -30%) + 2%),
+    rgba(16, 10, 6, 0.62) calc(var(--wave-pos, -30%) + 10%),
+    transparent calc(var(--wave-pos, -30%) + 23%)
+  );
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .foil-sticker:hover .foil-sticker__face {
-    transform: perspective(460px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.045);
+  .foil-sticker:not([data-peel="peeling"]):not([data-peel="lifted"]):hover .foil-sticker__face {
+    transform: perspective(440px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.045);
   }
-  .foil-sticker:hover .foil-sticker__spot {
-    opacity: 0.67;
+
+  .foil-sticker:hover .foil-sticker__holo {
+    opacity: 0.82;
+  }
+
+  .foil-sticker:hover .foil-sticker__glare {
+    opacity: 0.72;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .foil-sticker__paper,
-  .foil-sticker__fold {
-    transition: opacity 240ms ease;
-  }
+.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__holo {
+  opacity: 0.88;
+}
 
-  .foil-sticker__fold::after {
-    transition: transform 270ms cubic-bezier(.17,.72,.29,1);
-  }
-
-  .foil-sticker[data-peel="lifted"] .foil-sticker__fold {
-    opacity: 0.95;
-  }
-
-  .foil-sticker[data-peel="lifted"] .foil-sticker__fold::after {
-    transform: scale(1);
-  }
-
-  .foil-sticker[data-peel="lifted"] .foil-sticker__paper {
-    opacity: 1;
-    transform: perspective(420px) rotateX(23deg) rotateY(-26deg) rotate(-6deg) scale(1.08);
-    translate: -3px 4px;
-    transform-origin: 15% 85%;
-  }
-
-  .foil-sticker[data-peel="lifted"] .foil-sticker__face {
-    transform: perspective(420px) rotateX(25deg) rotateY(-28deg) rotate(-7deg) scale(1.09);
-  }
-
-  .foil-sticker[data-peel="lifted"] .foil-sticker__spot {
-    opacity: 0.47;
-  }
+.foil-sticker:is([data-peel="peeling"], [data-peel="lifted"]) .foil-sticker__glare {
+  opacity: 0.76;
 }
 
 .portfolio-cover__sticker {
@@ -1727,19 +1730,18 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 /* ─── Project Modal & Case Blocks ─── */
 .project-modal {
   position: fixed;
-  inset: clamp(10px, 2vh, 24px) clamp(0px, 1.5vw, 24px) 0;
+  inset: clamp(18px, 3.5vh, 42px) clamp(18px, 4.2vw, 72px);
   z-index: 1001;
   display: flex;
   flex-direction: column;
-  max-width: 1680px;
+  max-width: 1480px;
   margin-inline: auto;
   border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: 22px;
   background: var(--bg);
   overflow: hidden;
   will-change: transform;
-  box-shadow: 0 -20px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.68);
 }
 
 .project-modal__topbar {
@@ -1907,19 +1909,18 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 /* ─── Brief Modal ─── */
 .brief-panel {
   position: fixed;
-  inset: clamp(12px, 2.5vh, 32px) clamp(0px, 2vw, 24px) 0;
+  inset: clamp(18px, 3.5vh, 42px) clamp(18px, 4vw, 48px);
   z-index: 2001;
   flex-direction: column;
-  width: min(100%, 820px);
+  width: min(calc(100% - 28px), 800px);
   margin-inline: auto;
   border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: 22px;
   background: #12100d;
   color: var(--text);
   overflow: hidden;
   will-change: transform;
-  box-shadow: 0 -20px 64px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
 }
 
 .brief-panel__topbar {
@@ -2222,8 +2223,9 @@ body:has(.foil-sticker[data-peel="placed"]) .portfolio-cover__sticker-reset {
 @media (max-width: 680px) {
   .project-modal,
   .brief-panel {
-    inset: max(8px, env(safe-area-inset-top)) 0 0;
-    border-inline: 0;
+    inset: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    border-radius: 18px;
   }
 
   .portfolio-modal-close__label {

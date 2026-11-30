@@ -7,12 +7,6 @@ interface Props {
   onOpen: (project: Project, trigger: HTMLButtonElement) => void;
 }
 
-function resetStickers(trigger: HTMLButtonElement) {
-  window.dispatchEvent(new Event('resetPortfolioStickers'));
-  trigger.closest('.portfolio-cover__project')
-    ?.querySelector<HTMLButtonElement>('[data-foil-sticker]')?.focus({ preventScroll: true });
-}
-
 export default function Hero({ project, onOpen }: Props) {
   const stickerKind = (project && PROJECT_STICKER_MAP[project.slug]) || 'register';
 
@@ -41,20 +35,9 @@ export default function Hero({ project, onOpen }: Props) {
           <div className="portfolio-cover__project">
             <FeaturedProject project={project} cover onOpen={onOpen} />
             <FoilSticker kind={stickerKind} className="portfolio-cover__sticker" />
-            <div className="portfolio-cover__sticker-controls">
-              <span id="sticker-hint" className="sr-only">
-                Перетащи стикер мышью или удерживай пальцем. С клавиатуры удерживай Shift и нажимай стрелки. Delete возвращает на место.
-              </span>
-              <button type="button" className="portfolio-cover__sticker-reset" aria-label="Вернуть стикеры на место"
-                onClick={event => resetStickers(event.currentTarget)}
-                onPointerUp={event => {
-                  if (event.pointerType !== 'touch' || !event.isPrimary) return;
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  if (event.clientX >= rect.left && event.clientX <= rect.right &&
-                      event.clientY >= rect.top && event.clientY <= rect.bottom) resetStickers(event.currentTarget);
-                }}
-              >↶</button>
-            </div>
+            <span id="sticker-hint" className="sr-only">
+              Потяни стикер за любой край мышью или пальцем, чтобы постепенно отклеить его волной и перенести. С клавиатуры удерживай Shift и нажимай стрелки.
+            </span>
           </div>
         )}
       </div>
