@@ -32,6 +32,8 @@ interface Hold {
   pointerType: string;
   start: Point;
   pointer: Point;
+  currentPos: Point;
+  tilt: { rx: number; ry: number; rz: number };
   grab: Point;
   original: Point;
   baseAngleRad: number;
@@ -42,10 +44,10 @@ interface Hold {
   detach: () => void;
 }
 
-const PEEL_START_MOUSE = 3;
-const PEEL_START_TOUCH = 7;
-const PEEL_RIP_DISTANCE_MOUSE = 82;
-const PEEL_RIP_DISTANCE_TOUCH = 92;
+const PEEL_START_MOUSE = 4;
+const PEEL_START_TOUCH = 8;
+const PEEL_RIP_DISTANCE_MOUSE = 86;
+const PEEL_RIP_DISTANCE_TOUCH = 96;
 
 const MOVE_KEYS: Record<string, Point> = {
   ArrowUp: { x: 0, y: -24 },
@@ -72,18 +74,16 @@ function readBaseAngleRad(el: HTMLElement): number {
 function computeFoldGeometry(p: number, u: Point) {
   const ux = u.x;
   const uy = u.y;
-  // Normal along the fold crease (perpendicular to pull direction)
   const nx = -uy;
   const ny = ux;
 
   // The sticker's opaque artwork sits roughly within radius ~42% from center (50%, 50%).
-  // At p=0, fold line is at the outer edge (-43% along u). At p=1, it reaches the opposite edge (+43% along u).
+  // At p=0, fold line is right at the outer edge (-43% along u) so 0% is folded.
   const span = 43;
   const distFromCenter = (p - 0.5) * 2 * span;
   const fx = 50 + ux * distFromCenter;
   const fy = 50 + uy * distFromCenter;
 
-  // Two far points on the fold line L
   const reach = 170;
   const ax = fx - nx * reach;
   const ay = fy - ny * reach;
@@ -105,17 +105,13 @@ function computeFoldGeometry(p: number, u: Point) {
   const flapClip = `polygon(${ax.toFixed(1)}% ${ay.toFixed(1)}%, ${bx.toFixed(1)}% ${by.toFixed(1)}%, ${ex.toFixed(1)}% ${ey.toFixed(1)}%, ${gx.toFixed(1)}% ${gy.toFixed(1)}%)`;
 
   const pullAngleDeg = (Math.atan2(uy, ux) * 180) / Math.PI;
-  // CSS linear-gradient angle pointing from the fold line into the unpeeled front (+u)
   const gradAngleFront = pullAngleDeg + 90;
-  // CSS linear-gradient angle inside the pre-reflected flap pointing away from the fold line (-u)
   const gradAngleFlap = pullAngleDeg - 90;
 
-  // Slight foreshortening (0.93) simulates the 3D curvature radius of the rolled paper flap
   const flapScale = 0.92 + p * 0.04;
   const flapTransform = `rotate(${pullAngleDeg.toFixed(2)}deg) scaleX(-${flapScale.toFixed(3)}) rotate(${(-pullAngleDeg).toFixed(2)}deg)`;
   const flapOrigin = `${fx.toFixed(2)}% ${fy.toFixed(2)}%`;
 
-  // Where the fold line sits along a 0%..100% gradient at gradAngleFront
   const creasePercent = clamp(50 + distFromCenter * 0.72, 0, 100);
 
   return {
@@ -140,6 +136,7 @@ export default function FoilSticker({
   const src = `/stickers/series/${sticker.file}`;
   const anchorRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const stageRef = useRef<HTMLSpanElement>(null);
   const frontRef = useRef<HTMLSpanElement>(null);
   const flapWrapRef = useRef<HTMLSpanElement>(null);
   const flapInnerRef = useRef<HTMLSpanElement>(null);
@@ -157,7 +154,7 @@ export default function FoilSticker({
   const inViewRef = useRef(false);
   const suppressClick = useRef(false);
 
-  // Original soft holographic scan sweep
+  // Soft holographic scan sweep
   const showFoil = useCallback(() => {
     const scan = scanRef.current;
     if (!scan) return;
@@ -198,7 +195,7 @@ export default function FoilSticker({
 
     currentPeelRef.current = { p, u };
 
-    if (p <= 0.005) {
+    if (p <= 0.008) {
       front.style.clipPath = 'none';
       flapWrap.style.opacity = '0';
       button.style.setProperty('--crease-alpha', '0');
@@ -223,7 +220,7 @@ export default function FoilSticker({
 
   // Smoothly animates the peel fold to target progress
   const animatePeelTo = useCallback(
-    (targetP: number, targetU: Point, duration = 0.28, ease = 'power3.out', onDone?: () => void) => {
+    (targetP: number, targetU: Point, duration = 0.24, ease = 'power3.out', onDone?: () => void) => {
       peelTweenRef.current?.kill();
       const startP = currentPeelRef.current.p;
       const startU = currentPeelRef.current.u;
@@ -235,7 +232,6 @@ export default function FoilSticker({
         ease,
         onUpdate() {
           const p = startP + (targetP - startP) * proxy.t;
-          // Interpolate unit vector smoothly if peel has already started
           const rawUx = startP > 0.02 ? startU.x + (targetU.x - startU.x) * proxy.t : targetU.x;
           const rawUy = startP > 0.02 ? startU.y + (targetU.y - startU.y) * proxy.t : targetU.y;
           const mag = Math.hypot(rawUx, rawUy) || 1;
@@ -290,7 +286,7 @@ export default function FoilSticker({
       if (holdRef.current) return;
       setOffset({ x: 0, y: 0 });
       button.dataset.peel = 'resting';
-      animatePeelTo(0, currentPeelRef.current.u, 0.25);
+      animatePeelTo(0, currentPeelRef.current.u, 0.22);
     };
 
     // Mobile Accelerometer / Gyroscope holographic shimmer
@@ -303,7 +299,6 @@ export default function FoilSticker({
       if (!gyroBase) {
         gyroBase = { beta: event.beta, gamma: event.gamma };
       }
-      // Recenter baseline slowly so it adapts to how the user holds their phone
       gyroBase.beta += (event.beta - gyroBase.beta) * 0.015;
       gyroBase.gamma += (event.gamma - gyroBase.gamma) * 0.015;
 
@@ -390,13 +385,51 @@ export default function FoilSticker({
 
   function carrySticker() {
     const hold = holdRef.current;
-    if (!hold?.lifted) return;
+    const button = buttonRef.current;
+    const stage = stageRef.current;
+    if (!hold?.lifted || !button) return;
+
     const edge = 58;
     const scrollSpeed = hold.pointer.y < edge
       ? -Math.min(18, (edge - hold.pointer.y) / 4)
       : Math.max(0, Math.min(18, (hold.pointer.y - innerHeight + edge) / 4));
     if (scrollSpeed) window.scrollBy({ top: scrollSpeed, behavior: 'instant' });
-    placeAt({ x: hold.pointer.x - hold.grab.x, y: hold.pointer.y - hold.grab.y });
+
+    const targetX = hold.pointer.x - hold.grab.x;
+    const targetY = hold.pointer.y - hold.grab.y;
+
+    // Smooth positional inertia (lerp follow)
+    const dx = targetX - hold.currentPos.x;
+    const dy = targetY - hold.currentPos.y;
+    hold.currentPos.x += dx * 0.26;
+    hold.currentPos.y += dy * 0.26;
+
+    placeAt(hold.currentPos);
+
+    // Convert velocity vector (dx, dy) into sticker local space for micro-tilt
+    const cos = Math.cos(-hold.baseAngleRad);
+    const sin = Math.sin(-hold.baseAngleRad);
+    const lvx = dx * cos - dy * sin;
+    const lvy = dx * sin + dy * cos;
+
+    const targetRy = clamp(lvx * 0.42, -14, 14);
+    const targetRx = clamp(-lvy * 0.42, -14, 14);
+    const targetRz = clamp(dx * 0.14, -6.5, 6.5);
+
+    hold.tilt.rx += (targetRx - hold.tilt.rx) * 0.22;
+    hold.tilt.ry += (targetRy - hold.tilt.ry) * 0.22;
+    hold.tilt.rz += (targetRz - hold.tilt.rz) * 0.2;
+
+    if (stage) {
+      stage.style.transform = `perspective(460px) translate3d(0, -6px, 0) rotateX(${hold.tilt.rx.toFixed(2)}deg) rotateY(${hold.tilt.ry.toFixed(2)}deg) rotateZ(${hold.tilt.rz.toFixed(2)}deg) scale(1.055)`;
+    }
+
+    // Shift holographic spot slightly with the movement micro-tilt
+    const foilX = clamp(50 + hold.tilt.ry * 2.1, 10, 90);
+    const foilY = clamp(50 - hold.tilt.rx * 2.1, 10, 90);
+    button.style.setProperty('--foil-x', `${foilX.toFixed(1)}%`);
+    button.style.setProperty('--foil-y', `${foilY.toFixed(1)}%`);
+
     frameRef.current = requestAnimationFrame(carrySticker);
   }
 
@@ -422,7 +455,6 @@ export default function FoilSticker({
     const localGrabY = grabRelX * sin + grabRelY * cos;
     const grabMag = Math.hypot(localGrabX, localGrabY);
 
-    // Peel inward from the grabbed edge toward center (just like the reference image!)
     const initialUnit =
       grabMag > 0.12
         ? { x: -localGrabX / grabMag, y: -localGrabY / grabMag }
@@ -435,12 +467,16 @@ export default function FoilSticker({
       suppressClick.current = true;
       button.dataset.peel = 'lifted';
 
-      // Finish rolling the peel flap off (p -> 0) as the sticker pops free under the pointer
+      // Set current inertia anchor to sticker's current center so it glides smoothly without jumping
+      const currentRect = button.getBoundingClientRect();
+      hold.currentPos = {
+        x: currentRect.left + currentRect.width / 2,
+        y: currentRect.top + currentRect.height / 2,
+      };
       hold.grab = { x: 0, y: 0 };
-      placeAt(hold.pointer);
 
-      // Quick wave unroll as the sticker detaches into the air
-      animatePeelTo(0.14, hold.localUnit, 0.22, 'back.out(1.6)');
+      // Completely uncurl the folded edge to 0 so no edge stays bent once detached!
+      animatePeelTo(0, hold.localUnit, 0.16, 'power2.out');
       showFoil();
       carrySticker();
     }
@@ -457,7 +493,12 @@ export default function FoilSticker({
       const startDist = isTouch ? PEEL_START_TOUCH : PEEL_START_MOUSE;
       const ripDist = isTouch ? PEEL_RIP_DISTANCE_TOUCH : PEEL_RIP_DISTANCE_MOUSE;
 
-      if (dist < startDist) return;
+      if (dist < startDist) {
+        if (hold.peeling) {
+          renderPeelFold(0, hold.localUnit);
+        }
+        return;
+      }
 
       // Convert pull vector (dx, dy) into sticker's local space
       const ldx = dx * cos - dy * sin;
@@ -465,16 +506,16 @@ export default function FoilSticker({
       const lmag = Math.hypot(ldx, ldy) || 1;
       const pullUnit = { x: ldx / lmag, y: ldy / lmag };
 
-      // Blend initial grabbed-edge direction with actual pull vector so pulling from any edge feels natural
-      const blend = clamp((dist - startDist) / 28, 0, 1);
+      // Blend initial grabbed-edge direction with actual pull vector
+      const blend = clamp((dist - startDist) / 26, 0, 1);
       const bx = initialUnit.x * (1 - blend) + pullUnit.x * blend;
       const by = initialUnit.y * (1 - blend) + pullUnit.y * blend;
       const bmag = Math.hypot(bx, by) || 1;
       hold.localUnit = { x: bx / bmag, y: by / bmag };
 
-      // Progress p from 0.18 (initial corner fold) up to 0.86 (rip-off point)
+      // Peel progress starts smoothly from 0% only as you actually pull!
       const rawProgress = clamp((dist - startDist) / (ripDist - startDist), 0, 1);
-      const foldProgress = 0.18 + rawProgress * 0.68;
+      const foldProgress = rawProgress * 0.84;
       hold.peelProgress = foldProgress;
 
       if (!hold.peeling) {
@@ -513,11 +554,13 @@ export default function FoilSticker({
       pointerType: event.pointerType,
       start: point,
       pointer: point,
+      currentPos: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+      tilt: { rx: 0, ry: 0, rz: 0 },
       grab: { x: point.x - rect.left - rect.width / 2, y: point.y - rect.top - rect.height / 2 },
       original: offsetRef.current,
       baseAngleRad,
       localUnit: initialUnit,
-      peelProgress: 0.18,
+      peelProgress: 0,
       peeling: false,
       lifted: false,
       detach() {
@@ -530,9 +573,8 @@ export default function FoilSticker({
     };
 
     holdRef.current = hold;
-    button.dataset.peel = 'peeling';
-    // Immediately curl the grabbed corner/edge like the reference mockup!
-    animatePeelTo(0.2, initialUnit, 0.18, 'power2.out');
+    // Stay 100% flat on pointerdown until the user actually pulls!
+    renderPeelFold(0, initialUnit);
 
     window.addEventListener('pointermove', move, { capture: true, passive: true });
     window.addEventListener('pointerup', release, true);
@@ -560,21 +602,6 @@ export default function FoilSticker({
     button.style.setProperty('--foil-y', `${(y * 100).toFixed(1)}%`);
     button.style.setProperty('--tilt-x', `${((0.5 - y) * 12).toFixed(2)}deg`);
     button.style.setProperty('--tilt-y', `${((x - 0.5) * 12).toFixed(2)}deg`);
-
-    // Subtle corner peel preview on the edge closest to the cursor
-    const baseAngleRad = readBaseAngleRad(button);
-    const cos = Math.cos(-baseAngleRad);
-    const sin = Math.sin(-baseAngleRad);
-    const relX = (x - 0.5) * 2;
-    const relY = (y - 0.5) * 2;
-    const lx = relX * cos - relY * sin;
-    const ly = relX * sin + relY * cos;
-    const mag = Math.hypot(lx, ly);
-
-    if (mag > 0.25) {
-      const hoverUnit = { x: -lx / mag, y: -ly / mag };
-      renderPeelFold(0.14, hoverUnit);
-    }
   }
 
   function resetHover(event: PointerEvent<HTMLButtonElement>) {
@@ -582,12 +609,12 @@ export default function FoilSticker({
     const button = event.currentTarget;
     button.style.setProperty('--tilt-x', '0deg');
     button.style.setProperty('--tilt-y', '0deg');
-    animatePeelTo(0, currentPeelRef.current.u, 0.26, 'power2.out');
   }
 
   function endHold(cancelled: boolean, pointerId: number) {
     const hold = holdRef.current;
     const button = buttonRef.current;
+    const stage = stageRef.current;
     if (!hold || !button || hold.id !== pointerId) return;
     holdRef.current = null;
     hold.detach();
@@ -601,30 +628,32 @@ export default function FoilSticker({
 
     const wasPlaced = hold.original.x !== 0 || hold.original.y !== 0;
 
-    // Partial peel: user let go before ripping off -> roll the folded flap back down onto the surface!
+    if (stage) {
+      stage.style.transform = '';
+    }
+
+    // Partial peel: user let go before ripping off -> roll the folded flap back down onto the surface
     if (!hold.lifted) {
       button.dataset.peel = wasPlaced ? 'placed' : 'resting';
-      animatePeelTo(0, hold.localUnit, 0.36, 'back.out(1.4)');
+      if (hold.peelProgress > 0.01) {
+        animatePeelTo(0, hold.localUnit, 0.32, 'back.out(1.4)');
+      } else {
+        renderPeelFold(0, hold.localUnit);
+      }
       return;
     }
 
     if (cancelled) {
       setOffset(hold.original);
       button.dataset.peel = wasPlaced ? 'placed' : 'resting';
-      animatePeelTo(0, hold.localUnit, 0.32, 'power3.out');
+      renderPeelFold(0, hold.localUnit);
       return;
     }
 
-    placeAt({ x: hold.pointer.x - hold.grab.x, y: hold.pointer.y - hold.grab.y });
+    // Settle onto the final drop position
+    placeAt(hold.currentPos);
     button.dataset.peel = 'placed';
-
-    // When sticking down to a new place: unroll the folded flap from 0.42 -> 0 like smoothing a sticker down!
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      renderPeelFold(0.42, hold.localUnit);
-      animatePeelTo(0, hold.localUnit, 0.42, 'power3.out');
-    } else {
-      renderPeelFold(0, hold.localUnit);
-    }
+    renderPeelFold(0, hold.localUnit);
     showFoil();
   }
 
@@ -637,7 +666,7 @@ export default function FoilSticker({
       setOffset({ x: 0, y: 0 });
       event.currentTarget.dataset.peel = 'resting';
       event.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      animatePeelTo(0, currentPeelRef.current.u, 0.25);
+      animatePeelTo(0, currentPeelRef.current.u, 0.22);
       showFoil();
     } else if (event.shiftKey && MOVE_KEYS[event.key]) {
       event.preventDefault();
@@ -674,7 +703,7 @@ export default function FoilSticker({
         style={{ '--foil-mask': `url("${src}")` } as CSSProperties}
       >
         <span className="foil-sticker__shadow" aria-hidden="true" />
-        <span className="foil-sticker__stage">
+        <span className="foil-sticker__stage" ref={stageRef}>
           {/* Front unpeeled part of the sticker (clipped along the moving fold line) */}
           <span className="foil-sticker__front" ref={frontRef}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -686,7 +715,7 @@ export default function FoilSticker({
             <span className="foil-sticker__crease-shadow" aria-hidden="true" />
           </span>
 
-          {/* Mirrored backside paper flap folded over across the fold line (like reference image) */}
+          {/* Mirrored backside paper flap folded over across the fold line (only while peeling) */}
           <span className="foil-sticker__flap-wrap" ref={flapWrapRef} aria-hidden="true">
             <span className="foil-sticker__flap-inner" ref={flapInnerRef}>
               <span className="foil-sticker__flap-back" />

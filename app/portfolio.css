@@ -882,7 +882,8 @@
 }
 
 .foil-sticker[data-peel="lifted"] .foil-sticker__stage {
-  transform: perspective(460px) translate3d(0, -6px, 0) scale(1.06);
+  transition: none;
+  transform: perspective(460px) translate3d(0, -6px, 0) scale(1.055);
 }
 
 .foil-sticker__front {
