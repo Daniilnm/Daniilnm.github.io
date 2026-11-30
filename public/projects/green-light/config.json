@@ -1,0 +1,21 @@
+{
+  "title": "Green Light",
+  "category": "Упаковка",
+  "year": "2025",
+  "description": "Дизайн серии упаковок и фирменного знака для линейки светодиодных ламп: чистая модульная вёрстка, цветовое кодирование характеристик и узнаваемый символ.",
+  "coverColor": "#C8C8BE",
+  "coverImage": "cover.webp",
+  "featured": true,
+  "order": 2,
+  "size": "md",
+  "align": "right",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp", "logo.webp"],
+      "alt": ["Четыре коробки для светодиодных ламп Green Light", "Зелёно-жёлтый логотип Green Light в форме лампочки"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

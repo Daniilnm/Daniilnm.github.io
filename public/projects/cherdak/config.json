@@ -1,0 +1,21 @@
+{
+  "title": "Cherdak",
+  "category": "Логотип",
+  "year": "2025",
+  "description": "Минималистичный логотип с архитектурной линией крыши: лаконичный монохромный знак, уверенно работающий как на крупной вывеске, так и в малых цифровых форматах.",
+  "coverColor": "#080808",
+  "coverImage": "cover.webp",
+  "featured": false,
+  "order": 6,
+  "size": "sm",
+  "align": "left",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Белый логотип Cherdak с рисунком крыши на чёрном фоне"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

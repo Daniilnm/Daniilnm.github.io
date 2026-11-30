@@ -1,0 +1,21 @@
+{
+  "title": "Basics",
+  "category": "Оформление винила",
+  "year": "2025",
+  "description": "Концепт оформления коллекционного винилового издания: работа с портретной графикой, контрастными цветовыми плашками и типографикой яблока пластинки.",
+  "coverColor": "#161616",
+  "coverImage": "cover.webp",
+  "featured": true,
+  "order": 3,
+  "size": "lg",
+  "align": "center",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Виниловая пластинка и её обложка с разноцветными портретами The Beatles"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

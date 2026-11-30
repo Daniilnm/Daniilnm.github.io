@@ -1,0 +1,21 @@
+{
+  "title": "Щепотка",
+  "category": "Логотип",
+  "year": "2025",
+  "description": "Логотип с пластичной типографикой и контрастными графическими росчерками, передающий характер, динамику и фактуру проекта.",
+  "coverColor": "#0D0813",
+  "coverImage": "cover.webp",
+  "featured": false,
+  "order": 7,
+  "size": "md",
+  "align": "right",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Логотип «Щепотка» со светлыми буквами и розовыми линиями на тёмном фоне"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

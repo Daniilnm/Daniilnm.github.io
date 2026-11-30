@@ -1,0 +1,21 @@
+{
+  "title": "Кувалда",
+  "category": "Логотип",
+  "year": "2025",
+  "description": "Разработка шрифтового логотипа и акцентного знака с индустриальным характером: плотная геометрия букв и интегрированный силуэт инструмента.",
+  "coverColor": "#181614",
+  "coverImage": "cover.webp",
+  "featured": false,
+  "order": 4,
+  "size": "sm",
+  "align": "left",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Словесный знак «Кувалда» с оранжевым символом кувалды на тёмном фоне"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

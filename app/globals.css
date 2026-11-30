@@ -1,0 +1,179 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Bounded';
+  src: url('/fonts/Bounded-Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg:     #0b0b0b;
+  --surface:#14120f;
+  --surface-elevated: #1b1713;
+  --text:   #E4E0D5;
+  --accent: #FF6B00;
+  --muted:  #a29d90;
+  --rule:   #443d32;
+  --link-hover: #ff974f;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Montserrat', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.5s, color 0.5s;
+}
+
+button {
+  cursor: pointer;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 3100;
+  top: 16px;
+  left: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 7px 2px 7px 2px;
+  background: var(--bg);
+  color: var(--text);
+  transform: translateY(calc(-100% - 24px));
+  transition: transform 180ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .skip-link {
+    display: none;
+  }
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: -24px;
+  z-index: 840;
+  opacity: 0.048;
+  pointer-events: none;
+  will-change: transform;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+}
+
+.portfolio-cursor {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3000;
+  pointer-events: none;
+}
+
+.portfolio-cursor::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-custom-cursor] .portfolio-cursor {
+    display: block;
+  }
+
+  [data-custom-cursor]:not([data-custom-cursor="text"]) body,
+  [data-custom-cursor]:not([data-custom-cursor="text"]) body :is(a, button, [role="button"], [tabindex], label) {
+    cursor: none !important;
+  }
+
+  [data-custom-cursor="action"] .portfolio-cursor::before {
+    width: 24px;
+    height: 24px;
+    border-width: 2px;
+    background: #ff6b0029;
+    box-shadow: 0 0 0 1px #17100ae6;
+  }
+
+  [data-custom-cursor="grab"] .portfolio-cursor::before {
+    width: 28px;
+    height: 28px;
+    border-width: 2px;
+    border-style: dashed;
+    background: #ff6b001f;
+  }
+
+  [data-custom-cursor="text"] .portfolio-cursor::before {
+    width: 6px;
+    height: 18px;
+    border-radius: 3px;
+    opacity: 0.45;
+  }
+}
+
+body :where(a[href]):focus-visible {
+  color: var(--link-hover);
+  outline-offset: 5px;
+}
+
+@media (hover: hover) {
+  body :where(a[href]):hover {
+    color: var(--link-hover);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.24em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .portfolio-cursor::before {
+    transition: width 150ms, height 150ms, border-radius 150ms, background-color 150ms, opacity 150ms;
+  }
+}

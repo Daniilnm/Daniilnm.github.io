@@ -1,0 +1,21 @@
+{
+  "title": "Hang Tag",
+  "category": "Бирка для одежды",
+  "year": "2025",
+  "description": "Дизайн бирки и системы маркировки для бренда одежды: выразительный градиентный акцент, тактильная подача и выверенная сетка технической информации.",
+  "coverColor": "#A95C2C",
+  "coverImage": "cover.webp",
+  "featured": false,
+  "order": 5,
+  "size": "md",
+  "align": "right",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Бирка с голубым и оранжевым градиентом на шнуре"],
+      "preserveAspectRatio": true
+    }
+  ]
+}

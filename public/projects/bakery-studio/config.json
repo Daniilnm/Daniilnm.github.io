@@ -1,0 +1,21 @@
+{
+  "title": "Bakery Studio",
+  "category": "Упаковка",
+  "year": "2025",
+  "description": "Разработка визуальной айдентики и упаковки для ремесленной пекарни: фирменный геометрический орнамент, тёплая палитра и масштабируемая система носителей.",
+  "coverColor": "#F8AD50",
+  "coverImage": "cover.webp",
+  "featured": true,
+  "order": 1,
+  "size": "lg",
+  "align": "left",
+  "content": [
+    {
+      "type": "images",
+      "columns": 1,
+      "images": ["cover.webp"],
+      "alt": ["Два пакета Bakery Studio с геометрическим орнаментом на оранжевом фоне"],
+      "preserveAspectRatio": true
+    }
+  ]
+}
