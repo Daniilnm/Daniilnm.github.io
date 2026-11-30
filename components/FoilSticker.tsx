@@ -202,6 +202,7 @@ export default function FoilSticker({
     waveTweenRef.current?.kill();
     const ux = localUnit.x;
     const uy = localUnit.y;
+    button.style.setProperty('--peel-angle', `${peelAngleDeg.toFixed(1)}deg`);
 
     const state = {
       rx: -uy * 34,
