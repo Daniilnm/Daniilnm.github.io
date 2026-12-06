@@ -122,7 +122,7 @@ export default function FeaturedProject({ project, cover, onOpen }: Props) {
                         <img
                           src={'/projects/' + project.slug + '/' + img}
                           alt=""
-                          loading={cover ? 'eager' : 'lazy'}
+                          loading="eager"
                           decoding="async"
                         />
                       </span>
