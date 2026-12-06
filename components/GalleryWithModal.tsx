@@ -9,7 +9,7 @@ import ProjectModal from './ProjectModal';
 export default function GalleryWithModal({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState<Project | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const featured = projects.filter(project => project.featured).slice(0, 3);
+  const featured = projects.filter(project => project.featured).slice(0, 5);
   const [cover, ...spread] = featured;
   const archive = projects.filter(project => !featured.includes(project));
 
