@@ -5,6 +5,10 @@ import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { SERVICES, BUDGETS, TIMELINES, SERVICE_LABELS, ServiceId, Question } from '@/lib/briefConfig';
 import { lockPageScroll } from '@/lib/lenis';
+import { SITE_CONFIG } from '@/lib/siteConfig';
+
+const DRAFT_ONLY = process.env.NEXT_PUBLIC_BRIEF_MODE === 'draft';
+type Step = 0 | 1 | 2 | { draft: string } | 'sent';
 
 interface Props {
   isOpen: boolean;
@@ -136,9 +140,57 @@ function toggleChip(
   return { ...details, [id]: current[0] === opt ? [] : [opt] };
 }
 
+function BriefDraft({ text }: { text: string }) {
+  const preview = useRef<HTMLTextAreaElement>(null);
+  const [notice, setNotice] = useState('');
+  const encoded = encodeURIComponent(text);
+
+  async function copyBrief() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice('Бриф скопирован. Вставь его в чат или письмо и отправь.');
+    } catch {
+      preview.current?.focus();
+      preview.current?.select();
+      setNotice('Скопируй текст из поля ниже вручную.');
+    }
+  }
+
+  return (
+    <div className="brief-draft">
+      <p className="brief-step__eyebrow">Ещё не отправлено</p>
+      <h2 className="brief-step__title" tabIndex={-1}>Черновик готов</h2>
+      <p>Открой Telegram и нажми «Отправить». Если текст не появился в чате, скопируй бриф и вставь его вручную.</p>
+      <div className="brief-draft__actions">
+        <a
+          className="portfolio-action portfolio-action--primary"
+          href={`${SITE_CONFIG.telegramUrl}?text=${encoded}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Открыть в Telegram <span className="portfolio-action__icon" aria-hidden="true">↗</span>
+        </a>
+        <button className="portfolio-action" type="button" onClick={copyBrief}>
+          Скопировать бриф
+        </button>
+      </div>
+      <p>Или отправь на почту: <a href={`mailto:${SITE_CONFIG.email}?subject=Бриф&body=${encoded}`}>{SITE_CONFIG.email}</a></p>
+      <p className="brief-draft__notice" role="status">{notice}</p>
+      <textarea
+        ref={preview}
+        aria-label="Текст брифа"
+        className="brief-field__input brief-field__input--textarea"
+        readOnly
+        rows={6}
+        value={text}
+      />
+    </div>
+  );
+}
+
 export default function BriefModal({ isOpen, onClose, initialService = null, initialDetails = {} }: Props) {
   const [mounted, setMounted] = useState(false);
-  const [step, setStep]       = useState(0);
+  const [step, setStep]       = useState<Step>(0);
   const [form, setForm]       = useState<FormData>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError]     = useState<string | null>(null);
@@ -149,6 +201,7 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
   const closeRef     = useRef<HTMLButtonElement>(null);
   const animationRef = useRef<gsap.core.Timeline | null>(null);
   const closingRef   = useRef(false);
+  const pending = useRef<AbortController | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -162,9 +215,11 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
       details: hasPreset ? { ...initialDetails } : {},
     });
     setError(null);
+    setSubmitting(false);
     closingRef.current = false;
     const unlockScroll = lockPageScroll();
-    if (contentRef.current) contentRef.current.scrollTop = 0;
+    const content = contentRef.current;
+    if (content) content.scrollTop = 0;
     closeRef.current?.focus({ preventScroll: true });
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -181,13 +236,25 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
 
     return () => {
       animationRef.current?.kill();
+      pending.current?.abort();
+      if (content) {
+        gsap.killTweensOf(content);
+        gsap.set(content, { clearProps: 'opacity,transform' });
+      }
       unlockScroll();
     };
   }, [isOpen, mounted, initialService, initialDetails]);
 
+  useEffect(() => {
+    if (typeof step !== 'number' && !closingRef.current) {
+      contentRef.current?.querySelector('h2')?.focus({ preventScroll: true });
+    }
+  }, [step]);
+
   function doClose() {
     if (closingRef.current || !panelRef.current || !backdropRef.current) return;
     closingRef.current = true;
+    pending.current?.abort();
     animationRef.current?.kill();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onClose();
@@ -255,11 +322,12 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
   }
 
   function goNext() {
-    animateStep(1, () => setStep(s => s + 1));
+    animateStep(1, () => setStep(step === 0 ? 1 : 2));
   }
 
   function goBack() {
-    animateStep(-1, () => setStep(s => s - 1));
+    setError(null);
+    animateStep(-1, () => setStep(typeof step === 'object' ? 2 : step === 2 ? 1 : 0));
   }
 
   function step1Valid(): boolean {
@@ -279,6 +347,7 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
   }
 
   async function handleSubmit() {
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
 
@@ -292,9 +361,35 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
       })(),
     }));
 
+    function finish(result: Step) {
+      animateStep(1, () => {
+        setStep(result);
+        setSubmitting(false);
+      });
+    }
+
+    function showDraft() {
+      const lines = [
+        `Привет! Бриф с сайта (${SERVICE_LABELS[form.service!]})`,
+        `Имя: ${form.name}${form.company ? ` (${form.company})` : ''}`,
+        `Связь: ${form.contact}`,
+        ...details.filter(d => d.value).map(d => `${d.label}: ${d.value}`),
+        form.budget ? `Бюджет: ${form.budget}` : '',
+        form.timeline ? `Сроки: ${form.timeline}` : '',
+        form.references ? `Референсы: ${form.references}` : '',
+        form.comment ? `Комментарий: ${form.comment}` : '',
+      ].filter(Boolean).join('\n');
+      finish({ draft: lines });
+    }
+
+    if (DRAFT_ONLY) return showDraft();
+
+    const request = new AbortController();
+    pending.current = request;
     try {
       const res = await fetch('/api/brief', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           service: SERVICE_LABELS[form.service!],
@@ -310,30 +405,20 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
         }),
       });
 
-      if (res.status === 404 || res.status === 405) {
-        // Static hosting fallback (e.g. GitHub Pages): open Telegram with pre-filled brief
-        const lines = [
-          `Привет! Бриф с сайта (${SERVICE_LABELS[form.service!]})`,
-          `Имя: ${form.name}${form.company ? ` (${form.company})` : ''}`,
-          `Связь: ${form.contact}`,
-          ...details.filter(d => d.value).map(d => `${d.label}: ${d.value}`),
-          form.budget ? `Бюджет: ${form.budget}` : '',
-          form.timeline ? `Сроки: ${form.timeline}` : '',
-          form.references ? `Референсы: ${form.references}` : '',
-          form.comment ? `Комментарий: ${form.comment}` : '',
-        ].filter(Boolean).join('\n');
-        window.open(`https://t.me/shinkarevq?text=${encodeURIComponent(lines)}`, '_blank', 'noopener,noreferrer');
-        animateStep(1, () => setStep(3));
+      if (request.signal.aborted) return;
+      if (res.status === 404 || res.status === 405) return showDraft();
+
+      const json = await res.json().catch(() => null);
+      if (request.signal.aborted) return;
+      if (!res.ok || json?.ok !== true) {
+        setError(typeof json?.error === 'string' && json.error ? json.error : 'Отправка не подтверждена. Попробуй ещё раз.');
+        setSubmitting(false);
         return;
       }
-
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Ошибка отправки');
-
-      animateStep(1, () => setStep(3));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Ошибка отправки');
-    } finally {
+      finish('sent');
+    } catch {
+      if (request.signal.aborted) return;
+      setError('Не удалось связаться с сайтом. Проверь подключение и попробуй ещё раз.');
       setSubmitting(false);
     }
   }
@@ -489,7 +574,7 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
     );
   }
 
-  function renderStep3() {
+  function renderSuccess() {
     return (
       <div className="brief-success">
         <div className="brief-success__badge" aria-hidden="true">
@@ -497,7 +582,7 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
             <path d="M5 14L11 20L23 8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
-        <h2 className="brief-step__title">Бриф принят</h2>
+        <h2 className="brief-step__title" tabIndex={-1}>Бриф принят</h2>
         <p className="brief-success__text">
           Я получил твой запрос и скоро свяжусь. Обычно отвечаю в течение пары часов в рабочий день.
         </p>
@@ -522,8 +607,7 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
 
   if (!mounted) return null;
 
-  const totalSteps = 3;
-  const progressStep = Math.min(step, totalSteps);
+  const editing = typeof step === 'number';
 
   return createPortal(
     <>
@@ -549,10 +633,11 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
         }}
       >
         <div className="brief-panel__topbar">
-          {step > 0 && step < 3 && (
+          {step !== 0 && step !== 'sent' && (
             <button
               type="button"
               onClick={goBack}
+              disabled={submitting}
               className="brief-panel__back"
               aria-label="Предыдущий шаг"
             >
@@ -560,13 +645,13 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
             </button>
           )}
 
-          {step < 3 && (
+          {editing && (
             <div className="brief-panel__progress" aria-hidden="true">
               {[0, 1, 2].map(i => (
                 <div
                   key={i}
                   className="brief-panel__progress-bar"
-                  data-state={i < progressStep ? 'done' : i === progressStep ? 'current' : 'upcoming'}
+                  data-state={i < step ? 'done' : i === step ? 'current' : 'upcoming'}
                 />
               ))}
             </div>
@@ -598,11 +683,12 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
             {step === 0 && renderStep0()}
             {step === 1 && renderStep1()}
             {step === 2 && renderStep2()}
-            {step === 3 && renderStep3()}
+            {typeof step === 'object' && <BriefDraft text={step.draft} />}
+            {step === 'sent' && renderSuccess()}
           </div>
         </div>
 
-        {step < 3 && (
+        {editing && (
           <div className="brief-panel__footer">
             <div className="brief-panel__footer-inner">
               {error && (
@@ -618,9 +704,9 @@ export default function BriefModal({ isOpen, onClose, initialService = null, ini
               >
                 <span>
                   {submitting
-                    ? 'Отправляю...'
+                    ? (DRAFT_ONLY ? 'Готовлю черновик...' : 'Отправляю...')
                     : step === 2
-                    ? 'Отправить бриф'
+                    ? (DRAFT_ONLY ? 'Подготовить бриф' : 'Отправить бриф')
                     : 'Далее'}
                 </span>
                 <span className="portfolio-action__icon" aria-hidden="true">

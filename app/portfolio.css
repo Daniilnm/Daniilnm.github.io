@@ -2235,6 +2235,45 @@
   font-weight: 600;
 }
 
+.brief-draft {
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.brief-draft__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-block: 24px 16px;
+}
+
+.brief-draft a:not(.portfolio-action) {
+  color: var(--link-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.brief-draft__notice {
+  margin-top: 20px;
+  color: var(--link-hover);
+}
+
+.brief-draft textarea {
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--action-radius);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.brief-draft textarea:focus {
+  border-color: var(--accent);
+}
+
 .brief-success {
   display: flex;
   flex-direction: column;

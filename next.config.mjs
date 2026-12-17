@@ -4,6 +4,8 @@ const basePath = process.env.BASE_PATH || '';
 
 const nextConfig = {
   reactStrictMode: true,
+  // The Pages workflow omits app/api. Prepare briefs entirely in the browser.
+  env: { NEXT_PUBLIC_BRIEF_MODE: isGithubPages ? 'draft' : 'api' },
   images: { unoptimized: true },
   ...(isGithubPages
     ? {
